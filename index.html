@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0d3b1e">
+<title>Matatu — Powered by Gerald</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="images/icon-512.png">
+<link rel="icon" href="images/icon-512.png">
+<style>
+* { margin:0; padding:0; box-sizing:border-box; font-family:Arial, sans-serif; }
+body { background:#e8e8e8; color:#111; height:100vh; overflow:hidden; }
+.hidden { display:none !important; }
+.screen { position:fixed; top:0; left:0; right:0; bottom:0; display:flex; flex-direction:column; }
+button { cursor:pointer; font-family:Arial; }
+
+#home { align-items:center; justify-content:center; text-align:center; padding:20px;
+  background:radial-gradient(ellipse at center,#1a5f2a,#0d3b1e); color:#fff; }
+#home .logo { width:100px; height:100px; border-radius:50%; background:#f5a623;
+  color:#0d3b1e; font-size:3rem; font-weight:bold; display:flex; align-items:center;
+  justify-content:center; margin:0 auto 14px; }
+#home h1 { font-size:2rem; letter-spacing:6px; color:#f5a623; margin-bottom:6px; }
+#home .powered { font-size:0.8rem; letter-spacing:3px; color:#ccc; margin-bottom:14px; }
+#home .powered span { color:#f5a623; font-weight:bold; }
+#home .user { background:rgba(0,0,0,0.35); border:1px solid rgba(245,166,35,0.4);
+  border-radius:30px; padding:8px 18px; margin-bottom:16px; font-size:0.9rem; display:inline-block; }
+#home .user b { color:#f5a623; }
+#home button { display:block; width:260px; margin:7px auto; padding:12px;
+  font-size:0.95rem; font-weight:bold; border:2px solid rgba(255,255,255,0.3);
+  border-radius:10px; background:rgba(0,0,0,0.3); color:#fff; }
+#home button.primary { background:#f5a623; color:#0d3b1e; border-color:#f5a623; }
+#home button:active { transform:scale(0.97); }
+
+#game { background:#e8e8e8; color:#111; position:relative; }
+.topbar { display:flex; justify-content:space-between; align-items:center;
+  padding:8px 12px; background:#0d3b1e; color:#fff; }
+.topbar .info { font-size:0.8rem; font-weight:bold; }
+.topbar .info span { color:#f5a623; }
+.topbar button { background:#f5a623; color:#0d3b1e; border:none; padding:6px 12px;
+  border-radius:6px; font-weight:bold; font-size:0.8rem; }
+.coin-badge { position:absolute; top:52px; right:12px; display:flex; align-items:center;
+  gap:6px; background:#3a3a3a; border-radius:30px; padding:4px 8px 4px 14px;
+  z-index:20; box-shadow:0 3px 10px rgba(0,0,0,0.25); }
+.coin-badge .num { color:#4a9eff; font-weight:900; font-size:1.1rem; }
+.coin-badge .icon { width:26px; height:26px;
+  background:linear-gradient(135deg,#ff9a3c,#ff6a00);
+  clip-path:polygon(50% 0%,100% 25%,100% 75%,50% 100%,0% 75%,0% 25%);
+  display:flex; align-items:center; justify-content:center;
+  color:#fff; font-weight:900; font-size:0.75rem; }
+.opponent { display:flex; justify-content:center; gap:8px; padding:56px 10px 10px 10px;
+  min-height:110px; flex-wrap:wrap; }
+.opponent .card { width:56px; height:50px; background:#1a1a1a; border:2px solid #fff;
+  border-radius:6px; display:flex; align-items:center; justify-content:center;
+  color:#fff; font-weight:900; font-size:0.75rem; letter-spacing:1px;
+  box-shadow:0 3px 6px rgba(0,0,0,0.35); }
+.table { flex:1; display:flex; align-items:center; justify-content:center;
+  padding:10px; position:relative; min-height:180px; }
+.table-box { position:relative; width:min(60vw,440px); height:min(26vh,160px);
+  background:linear-gradient(180deg,#909090,#7a7a7a);
+  border:3px solid #2a2a2a; border-radius:14px;
+  box-shadow:0 8px 20px rgba(0,0,0,0.3), inset 0 2px 0 rgba(255,255,255,0.15);
+  display:flex; align-items:center; justify-content:center; }
+.arrow-up { position:absolute; top:12px; left:14px; width:28px; height:28px;
+  background:#fff; clip-path:polygon(50% 0%,100% 100%,0% 100%);
+  box-shadow:0 0 10px rgba(255,255,255,0.4); }
+.arrow-down { position:absolute; bottom:12px; left:14px; width:28px; height:28px;
+  background:linear-gradient(180deg,#ff9a4d,#ff6a00);
+  clip-path:polygon(50% 100%,100% 0%,0% 0%);
+  box-shadow:0 0 10px rgba(255,106,0,0.5); }
+.pile { width:70px; height:98px; background:#fff; border:2px solid #222;
+  border-radius:8px; display:flex; flex-direction:column; align-items:center;
+  justify-content:center; font-weight:bold; position:relative;
+  box-shadow:0 3px 8px rgba(0,0,0,0.3); }
+.pile .r { position:absolute; top:4px; left:6px; font-size:1.2rem; line-height:1; }
+.pile .r-inv { position:absolute; bottom:4px; right:6px; font-size:1.2rem;
+  transform:rotate(180deg); line-height:1; }
+.pile .s { font-size:2.2rem; line-height:1; }
+.pile.red { color:#e0262d; }
+.pile.black { color:#111; }
+.pile.joker { background:linear-gradient(135deg,#ff6b6b,#feca57,#48dbfb,#1dd1a1);
+  color:#fff; text-shadow:0 1px 3px rgba(0,0,0,0.5); }
+.right-side { position:absolute; right:4vw; top:50%; transform:translateY(-50%);
+  display:flex; align-items:center; gap:10px; }
+.right-side .mini-pile { width:56px; height:78px; background:#fff; border:2px solid #222;
+  border-radius:8px; display:flex; flex-direction:column; align-items:center;
+  justify-content:center; font-weight:bold; position:relative;
+  box-shadow:0 3px 6px rgba(0,0,0,0.3); }
+.right-side .mini-pile .r { position:absolute; top:3px; left:5px; font-size:0.95rem; }
+.right-side .mini-pile .s { font-size:1.6rem; }
+.right-side .mini-pile.red { color:#e0262d; }
+.right-side .mini-pile.black { color:#111; }
+.right-side .mini-pile.joker { background:linear-gradient(135deg,#ff6b6b,#feca57,#48dbfb,#1dd1a1);
+  color:#fff; }
+.right-side .deck { width:56px; height:78px; background:#1a1a1a; border:2px solid #fff;
+  border-radius:8px; display:flex; align-items:center; justify-content:center;
+  color:#fff; font-weight:900; font-size:1rem; letter-spacing:2px;
+  cursor:pointer; box-shadow:0 3px 6px rgba(0,0,0,0.3); }
+.right-side .deck:active { transform:scale(0.95); }
+.player { display:flex; justify-content:center; gap:8px; padding:16px 8px 20px 8px;
+  flex-wrap:wrap; min-height:130px; align-items:flex-end; }
+.player .card { width:68px; height:98px; background:#fff; border:2px solid #222;
+  border-radius:10px; display:flex; flex-direction:column; align-items:center;
+  justify-content:center; position:relative; cursor:pointer;
+  box-shadow:0 3px 6px rgba(0,0,0,0.3); transition:transform 0.15s; }
+.player .card.red { color:#e0262d; }
+.player .card.black { color:#111; }
+.player .card .r { position:absolute; top:4px; left:6px; font-weight:900;
+  font-size:1.25rem; line-height:1; }
+.player .card .r-inv { position:absolute; bottom:4px; right:6px; font-weight:900;
+  font-size:1.25rem; line-height:1; transform:rotate(180deg); }
+.player .card .s { font-size:2.1rem; line-height:1; }
+.player .card .s-small { position:absolute; top:26px; left:7px; font-size:0.95rem;
+  line-height:1; }
+.player .card .s-small-inv { position:absolute; bottom:26px; right:7px;
+  font-size:0.95rem; line-height:1; transform:rotate(180deg); }
+.player .card.playable { border-color:#f5a623;
+  box-shadow:0 0 0 3px #f5a623, 0 3px 6px rgba(0,0,0,0.3); }
+.player .card.playable:hover { transform:translateY(-10px); }
+.player .card.unplayable { opacity:0.45; cursor:not-allowed; }
+.player .card.joker { background:linear-gradient(135deg,#ff6b6b,#feca57,#48dbfb,#1dd1a1);
+  color:#fff; text-shadow:0 1px 3px rgba(0,0,0,0.5); border-color:#f5a623; }
+.player .card.joker .r { font-size:0.65rem; top:6px; left:6px; letter-spacing:0.5px; }
+.player .card.joker .s { font-size:2.1rem; }
+.status { text-align:center; padding:10px; background:#0d3b1e; color:#fff;
+  font-size:0.85rem; font-weight:bold; min-height:42px; display:flex;
+  align-items:center; justify-content:center; }
+.status.hi { background:#f5a623; color:#0d3b1e; }
+.pause-btn { position:absolute; bottom:70px; right:14px; width:72px; height:44px;
+  background:linear-gradient(135deg,#ff9a4d,#ff6a00); border:2px solid #fff;
+  border-radius:12px; color:#fff; font-size:1.3rem; cursor:pointer;
+  box-shadow:0 4px 12px rgba(255,106,0,0.4); z-index:20; }
+.modal { position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,0.8);
+  display:flex; align-items:center; justify-content:center; z-index:50; padding:20px; }
+.modal .box { background:#fff; color:#111; border-radius:14px; padding:22px;
+  max-width:420px; width:100%; text-align:center; max-height:85vh; overflow-y:auto; }
+.modal h2 { color:#0d3b1e; margin-bottom:12px; font-size:1.3rem; }
+.modal h3 { color:#0d3b1e; margin:14px 0 8px; font-size:1rem; text-align:left; }
+.modal p { margin-bottom:14px; line-height:1.5; font-size:0.9rem; }
+.modal button { display:block; width:100%; margin:8px 0; padding:12px;
+  font-weight:bold; border-radius:8px; border:none; font-size:1rem; }
+.modal button.primary { background:#f5a623; color:#0d3b1e; }
+.modal button.ghost { background:transparent; color:#0d3b1e; border:1px solid #0d3b1e; }
+.suit-row { display:flex; justify-content:center; gap:10px; margin-top:12px; }
+.suit-btn { width:64px !important; height:64px !important; padding:0 !important;
+  font-size:2.2rem !important; background:#fff !important; border:2px solid #ccc !important;
+  border-radius:10px !important; color:#111; }
+.suit-btn.red { color:#e0262d !important; }
+.leader-row { display:flex; align-items:center; gap:10px; padding:10px 12px;
+  background:#f5f5f5; border-radius:10px; margin-bottom:6px; text-align:left; }
+.leader-row.top { border:1px solid #f5a623;
+  background:linear-gradient(90deg,rgba(245,166,35,0.25),rgba(245,166,35,0.05)); }
+.leader-rank { font-weight:900; width:28px; color:#b8860b; }
+.leader-avatar { width:32px; height:32px; border-radius:50%; background:#e0e0e0;
+  display:flex; align-items:center; justify-content:center; font-size:1rem; }
+.leader-name { flex:1; font-weight:600; font-size:0.9rem; }
+.leader-score { color:#0d3b1e; font-weight:800; }
+.avatar-picker { display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin:8px 0; }
+.avatar-opt { width:44px; height:44px; border-radius:50%; background:#eee;
+  border:2px solid transparent; display:flex; align-items:center; justify-content:center;
+  font-size:1.3rem; cursor:pointer; }
+.avatar-opt.active { border-color:#f5a623; box-shadow:0 0 14px rgba(245,166,35,0.5); }
+.form-group { margin-bottom:12px; text-align:left; }
+.form-group label { display:block; font-size:0.8rem; color:#555; margin-bottom:4px; }
+.form-group input { width:100%; padding:10px 12px; border-radius:8px;
+  border:1px solid #ccc; background:#fff; color:#111; font-size:1rem; outline:none; }
+.back-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin:8px 0; }
+.back-opt { aspect-ratio:1; border-radius:8px; cursor:pointer;
+  border:2px solid transparent; display:flex; align-items:center; justify-content:center;
+  color:#fff; font-weight:900; font-size:0.9rem; }
+.back-opt.active { border-color:#f5a623; box-shadow:0 0 14px rgba(245,166,35,0.5); }
+#errorbox { position:fixed; top:0; left:0; right:0; background:#c00; color:#fff;
+  padding:10px; font-size:0.75rem; z-index:9999; display:none; }
+</style>
+</head>
+<body>
+
+<div id="errorbox"></div>
+
+<div id="home" class="screen">
+  <div class="logo"><img src ="images/icon-512.png" style="width:100%;border-radius:50%;object-fit:cover;display:block;"></div>
+  <h1>MATATU</h1>
+  <div class="powered">POWERED BY <span>GERALD</span></div>
+  <div class="user" id="user-pill"></div>
+  <button class="primary" onclick="startGame()">▶ PLAY MATATU</button>
+  <button onclick="showLeaderboard()">🏆 WEEKLY TOP 10</button>
+  <button onclick="showAccount()">👤 MY ACCOUNT</button>
+  <button onclick="showCustomize()">🎨 CUSTOMIZE</button>
+  <button onclick="showRules()">📖 HOW TO PLAY</button>
+</div>
+
+<div id="game" class="screen hidden">
+  <div class="topbar">
+    <div class="info">YOU: <span id="you-count">7</span></div>
+    <div class="info">GERALD: <span id="ai-count">7</span></div>
+    <button onclick="goHome()">← HOME</button>
+  </div>
+  <div class="coin-badge">
+    <span class="num" id="coin-num">0</span>
+    <span class="icon">G</span>
+  </div>
+  <div class="opponent" id="ai-hand"></div>
+  <div class="table">
+    <div class="table-box">
+      <div class="arrow-up"></div>
+      <div class="arrow-down"></div>
+      <div class="pile" id="pile"></div>
+    </div>
+    <div class="right-side">
+      <div class="mini-pile" id="mini-pile"></div>
+      <div class="deck" id="deck" onclick="drawCard()">GT</div>
+    </div>
+  </div>
+  <div class="player" id="player-hand"></div>
+  <div class="status" id="status">Your turn</div>
+  <button class="pause-btn" onclick="showPause()">⏸</button>
+</div>
+
+<div id="rules-modal" class="modal hidden">
+  <div class="box">
+    <h2>How to Play Matatu</h2>
+    <p style="text-align:left;">
+      <b>Match the top card:</b> Play a card with the SAME NUMBER or SAME SUIT.<br><br>
+      Example: If top card is <b>5♠</b> — play any <b>5</b> or any <b>♠</b><br><br>
+      <b>Special cards:</b><br>
+      <b>2</b> → opponent picks up 2 cards<br>
+      <b>Ace</b> → change the suit<br>
+      <b>8</b> → opponent skips a turn<br>
+      <b>7</b> → opponent must play a 7 or draw<br>
+      <b>K / J</b> → you play again<br>
+      <b>Joker</b> → play on any card, pick a suit<br><br>
+      <b>Win:</b> First to empty their hand wins!
+    </p>
+    <button class="primary" onclick="hideRules()">CLOSE</button>
+  </div>
+</div>
+
+<div id="suit-modal" class="modal hidden">
+  <div class="box">
+    <h2>Pick a suit</h2>
+    <div class="suit-row">
+      <button class="suit-btn" onclick="pickSuit('♠')">♠</button>
+      <button class="suit-btn red" onclick="pickSuit('♥')">♥</button>
+      <button class="suit-btn red" onclick="pickSuit('♦')">♦</button>
+      <button class="suit-btn" onclick="pickSuit('♣')">♣</button>
+    </div>
+  </div>
+</div>
+
+<div id="end-modal" class="modal hidden">
+  <div class="box">
+    <h2 id="end-title">You Win!</h2>
+    <p id="end-msg"></p>
+    <button class="primary" onclick="startGame()">▶ PLAY AGAIN</button>
+    <button class="ghost" onclick="goHome()">← HOME</button>
+  </div>
+</div>
+
+<div id="leader-modal" class="modal hidden">
+  <div class="box">
+    <h2>🏆 Weekly Top 10</h2>
+    <p style="font-size:0.8rem;color:#666;" id="week-label"></p>
+    <div id="leader-list"></div>
+    <button class="primary" onclick="hideLeaderboard()">CLOSE</button>
+  </div>
+</div>
+
+<div id="account-modal" class="modal hidden">
+  <div class="box">
+    <h2>👤 Player Account</h2>
+    <div class="form-group">
+      <label>Display Name</label>
+      <input type="text" id="acc-name" maxlength="16" placeholder="Your name">
+    </div>
+    <div class="form-group">
+      <label>Avatar</label>
+      <div class="avatar-picker" id="avatar-picker">
+        <div class="avatar-opt" data-avatar="🎴">🎴</div>
+        <div class="avatar-opt" data-avatar="👑">👑</div>
+        <div class="avatar-opt" data-avatar="🎯">🎯</div>
+        <div class="avatar-opt" data-avatar="🔥">🔥</div>
+        <div class="avatar-opt" data-avatar="⭐">⭐</div>
+        <div class="avatar-opt" data-avatar="🃏">🃏</div>
+      </div>
+    </div>
+    <div id="account-stats" style="font-size:0.85rem;margin:10px 0;text-align:left;"></div>
+    <button class="primary" onclick="saveAccount()">💾 SAVE</button>
+    <button class="ghost" onclick="hideAccount()">CLOSE</button>
+  </div>
+</div>
+
+<div id="customize-modal" class="modal hidden">
+  <div class="box">
+    <h2>🎨 Customize</h2>
+    <h3>Card Back Color</h3>
+    <div class="back-grid" id="back-picker">
+      <div class="back-opt active" data-back="#1a1a1a" style="background:#1a1a1a;">GT</div>
+      <div class="back-opt" data-back="#b8860b" style="background:#b8860b;">GT</div>
+      <div class="back-opt" data-back="#065f46" style="background:#065f46;">GT</div>
+      <div class="back-opt" data-back="#4c1d95" style="background:#4c1d95;">GT</div>
+    </div>
+    <button class="primary" onclick="hideCustomize()">CLOSE</button>
+  </div>
+</div>
+
+<div id="pause-modal" class="modal hidden">
+  <div class="box">
+    <h2>Paused</h2>
+    <button class="primary" onclick="hidePause()">▶ RESUME</button>
+    <button class="ghost" onclick="goHome()">← HOME</button>
+  </div>
+</div>
+
+<script>
+window.onerror = function(msg, url, line) {
+  var box = document.getElementById('errorbox');
+  box.style.display = 'block';
+  box.textContent = 'ERROR: ' + msg + ' (line ' + line + ')';
+  return false;
+};
+function storeGet(k, d) {
+  try { var v = localStorage.getItem('mt_' + k); return v === null ? d : JSON.parse(v); }
+  catch(e) { return d; }
+}
+function storeSet(k, v) {
+  try { localStorage.setItem('mt_' + k, JSON.stringify(v)); } catch(e) {}
+}
+function loadAccount() {
+  return {
+    name: storeGet('name', 'Player'),
+    avatar: storeGet('avatar', '🎴'),
+    games: storeGet('games', 0),
+    wins: storeGet('wins', 0),
+    losses: storeGet('losses', 0),
+    score: storeGet('score', 0)
+  };
+}
+function saveAccountData(a) {
+  storeSet('name', a.name); storeSet('avatar', a.avatar);
+  storeSet('games', a.games); storeSet('wins', a.wins);
+  storeSet('losses', a.losses); storeSet('score', a.score);
+}
+function updateHomeUser() {
+  var a = loadAccount();
+  var pill = document.getElementById('user-pill');
+  if (pill) {
+    pill.innerHTML = '<span style="font-size:1.1rem;">' + a.avatar + '</span> ' +
+      escapeHtml(a.name) + ' • <b>' + a.score + '</b>';
+  }
+}
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, function(c) {
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+  });
+}
+function getWeekKey() {
+  var d = new Date();
+  var y = d.getFullYear();
+  var start = new Date(y, 0, 1);
+  var week = Math.ceil((((d - start) / 86400000) + start.getDay() + 1) / 7);
+  return y + '-W' + week;
+}
+function loadLeaderboard() {
+  var data = storeGet('leaderboard', { week: getWeekKey(), entries: [] });
+  if (data.week !== getWeekKey()) {
+    data.week = getWeekKey();
+    data.entries = [];
+    storeSet('leaderboard', data);
+  }
+  return data;
+}
+function updateLeaderboard(name, avatar, score) {
+  var data = loadLeaderboard();
+  var found = false;
+  for (var i = 0; i < data.entries.length; i++) {
+    if (data.entries[i].name === name) {
+      data.entries[i].score = Math.max(data.entries[i].score, score);
+      data.entries[i].avatar = avatar;
+      found = true;
+      break;
+    }
+  }
+  if (!found) data.entries.push({ name: name, avatar: avatar, score: score });
+  data.entries.sort(function(a, b) { return b.score - a.score; });
+  data.entries = data.entries.slice(0, 10);
+  storeSet('leaderboard', data);
+}
+function showLeaderboard() {
+  var data = loadLeaderboard();
+  var list = document.getElementById('leader-list');
+  var label = document.getElementById('week-label');
+  if (label) label.textContent = 'Week ' + data.week;
+  if (!data.entries.length) {
+    list.innerHTML = '<p style="text-align:center;color:#666;padding:16px;">No scores yet. Play a game!</p>';
+  } else {
+    var html = '';
+    for (var i = 0; i < data.entries.length; i++) {
+      var e = data.entries[i];
+      html += '<div class="leader-row' + (i === 0 ? ' top' : '') + '">' +
+        '<div class="leader-rank">' + (i === 0 ? '👑' : '#' + (i + 1)) + '</div>' +
+        '<div class="leader-avatar">' + e.avatar + '</div>' +
+        '<div class="leader-name">' + escapeHtml(e.name) + '</div>' +
+        '<div class="leader-score">' + e.score + '</div></div>';
+    }
+    list.innerHTML = html;
+  }
+  document.getElementById('leader-modal').classList.remove('hidden');
+}
+function hideLeaderboard() { document.getElementById('leader-modal').classList.add('hidden'); }
+function showAccount() {
+  var a = loadAccount();
+  document.getElementById('acc-name').value = a.name;
+  var opts = document.querySelectorAll('#avatar-picker .avatar-opt');
+  for (var i = 0; i < opts.length; i++) {
+    opts[i].classList.toggle('active', opts[i].getAttribute('data-avatar') === a.avatar);
+  }
+  document.getElementById('account-stats').innerHTML =
+    '<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid #eee;"><span>Games</span><b>' + a.games + '</b></div>' +
+    '<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid #eee;"><span>Wins</span><b style="color:#06d6a0;">' + a.wins + '</b></div>' +
+    '<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid #eee;"><span>Losses</span><b style="color:#e63946;">' + a.losses + '</b></div>' +
+    '<div style="display:flex;justify-content:space-between;padding:4px 0;"><span>Score</span><b style="color:#b8860b;">' + a.score + '</b></div>';
+  document.getElementById('account-modal').classList.remove('hidden');
+}
+function hideAccount() { document.getElementById('account-modal').classList.add('hidden'); }
+function saveAccount() {
+  var a = loadAccount();
+  a.name = document.getElementById('acc-name').value.trim() || 'Player';
+  var active = document.querySelector('#avatar-picker .avatar-opt.active');
+  a.avatar = active ? active.getAttribute('data-avatar') : '🎴';
+  saveAccountData(a);
+  updateHomeUser();
+  hideAccount();
+}
+(function() {
+  var opts = document.querySelectorAll('#avatar-picker .avatar-opt');
+  for (var i = 0; i < opts.length; i++) {
+    opts[i].onclick = function() {
+      var all = document.querySelectorAll('#avatar-picker .avatar-opt');
+      for (var j = 0; j < all.length; j++) all[j].classList.remove('active');
+      this.classList.add('active');
+    };
+  }
+})();
+function showCustomize() { document.getElementById('customize-modal').classList.remove('hidden'); }
+function hideCustomize() { document.getElementById('customize-modal').classList.add('hidden'); }
+(function() {
+  var opts = document.querySelectorAll('#back-picker .back-opt');
+  for (var i = 0; i < opts.length; i++) {
+    opts[i].onclick = function() {
+      var all = document.querySelectorAll('#back-picker .back-opt');
+      for (var j = 0; j < all.length; j++) all[j].classList.remove('active');
+      this.classList.add('active');
+      storeSet('card_back', this.getAttribute('data-back'));
+      applyCardBack();
+    };
+  }
+})();
+function applyCardBack() {
+  var color = storeGet('card_back', '#1a1a1a');
+  var aiCards = document.querySelectorAll('#ai-hand .card');
+  for (var i = 0; i < aiCards.length; i++) aiCards[i].style.background = color;
+  var deck = document.getElementById('deck');
+  if (deck) deck.style.background = color;
+}
+var SUITS = ['♠', '♥', '♦', '♣'];
+var RANKS = ['3','4','5','6','7','8','9','10','J','Q','K','A','2'];
+var deck = [];
+var playerHand = [];
+var aiHand = [];
+var pile = [];
+var currentSuit = '';
+var turn = 'player';
+var pendingDraw = 0;
+var mustPlay7 = false;
+var skipNext = false;
+var playAgain = false;
+var gameOver = false;
+var waitingSuit = false;
+function shuffle(arr) {
+  var i, j, tmp;
+  for (i = arr.length - 1; i > 0; i--) {
+    j = Math.floor(Math.random() * (i + 1));
+    tmp = arr[i]; arr[i] = arr[j]; arr[j] = tmp;
+  }
+  return arr;
+}
+function makeDeck() {
+  var d = [], i, j;
+  for (i = 0; i < SUITS.length; i++) {
+    for (j = 0; j < RANKS.length; j++) {
+      d.push({ suit: SUITS[i], rank: RANKS[j] });
+    }
+  }
+  d.push({ suit: '★', rank: 'JOKER' });
+  d.push({ suit: '★', rank: 'JOKER' });
+  return shuffle(d);
+}
+function startGame() {
+  deck = makeDeck();
+  playerHand = deck.splice(0, 7);
+  aiHand = deck.splice(0, 7);
+  pile = [deck.pop()];
+  var safety = 0;
+  while (pile[0].rank === 'JOKER' || pile[0].rank === 'A' ||
+         pile[0].rank === '2' || pile[0].rank === '8' || pile[0].rank === '7') {
+    if (safety++ > 80) break;
+    deck.unshift(pile.pop());
+    pile = [deck.pop()];
+  }
+  currentSuit = pile[0].suit;
+  turn = 'player';
+  pendingDraw = 0;
+  mustPlay7 = false;
+  skipNext = false;
+  playAgain = false;
+  gameOver = false;
+  waitingSuit = false;
+  document.getElementById('home').classList.add('hidden');
+  document.getElementById('game').classList.remove('hidden');
+  document.getElementById('end-modal').classList.add('hidden');
+  document.getElementById('suit-modal').classList.add('hidden');
+  document.getElementById('pause-modal').classList.add('hidden');
+  render();
+  setStatus('Your turn — play a card or draw');
+}
+function goHome() {
+  document.getElementById('game').classList.add('hidden');
+  document.getElementById('home').classList.remove('hidden');
+  document.getElementById('end-modal').classList.add('hidden');
+  document.getElementById('suit-modal').classList.add('hidden');
+  document.getElementById('pause-modal').classList.add('hidden');
+  updateHomeUser();
+}
+function showRules() { document.getElementById('rules-modal').classList.remove('hidden'); }
+function hideRules() { document.getElementById('rules-modal').classList.add('hidden'); }
+function showPause() { document.getElementById('pause-modal').classList.remove('hidden'); }
+function hidePause() { document.getElementById('pause-modal').classList.add('hidden'); }
+function canPlay(card) {
+  if (card.rank === 'JOKER') return true;
+  if (pendingDraw > 0) return card.rank === '2';
+  if (mustPlay7) return card.rank === '7';
+  if (card.rank === 'A') return true;
+  if (card.rank === '2') return true;
+  var top = pile[pile.length - 1];
+  if (card.suit === currentSuit) return true;
+  if (card.rank === top.rank) return true;
+  return false;
+}
+function drawFromDeck(hand) {
+  if (deck.length === 0) {
+    if (pile.length <= 1) return null;
+    var top = pile.pop();
+    deck = shuffle(pile.slice());
+    pile = [top];
+  }
+  var c = deck.pop();
+  if (c) hand.push(c);
+  return c;
+}
+function applyEffects(card, who) {
+  mustPlay7 = false;
+  if (card.rank === 'JOKER' || card.rank === 'A') {
+    if (who === 'ai') {
+      var counts = {};
+      for (var i = 0; i < aiHand.length; i++) {
+        if (aiHand[i].suit !== '★') {
+          var s = aiHand[i].suit;
+          counts[s] = (counts[s] || 0) + 1;
+        }
+      }
+      var best = SUITS[Math.floor(Math.random() * 4)];
+      var bestCount = 0;
+      for (var s2 in counts) {
+        if (counts[s2] > bestCount) { best = s2; bestCount = counts[s2]; }
+      }
+      currentSuit = best;
+    } else {
+      waitingSuit = true;
+    }
+  } else {
+    currentSuit = card.suit;
+  }
+  if (card.rank === '2') pendingDraw += 2;
+  if (card.rank === '8') skipNext = true;
+  if (card.rank === '7') mustPlay7 = true;
+  if (card.rank === 'K' || card.rank === 'J') playAgain = true;
+}
+function advanceTurn() {
+  if (gameOver) return;
+  if (playAgain) { playAgain = false; return; }
+  if (skipNext) { skipNext = false; return; }
+  turn = (turn === 'player') ? 'ai' : 'player';
+}
+function onCardClick(index) {
+  if (turn !== 'player' || gameOver || waitingSuit) return;
+  var card = playerHand[index];
+  if (!card) return;
+  if (!canPlay(card)) {
+    setStatus('❌ Cannot play that card', true);
+    return;
+  }
+  playerHand.splice(index, 1);
+  pile.push(card);
+  if (pendingDraw > 0) pendingDraw = 0;
+  applyEffects(card, 'player');
+  if (playerHand.length === 0) {
+    gameOver = true;
+    render();
+    setStatus('🎉 You win!');
+    setTimeout(function() { endGame(true); }, 400);
+    return;
+  }
+  if (waitingSuit) {
+    render();
+    document.getElementById('suit-modal').classList.remove('hidden');
+    return;
+  }
+  advanceTurn();
+  render();
+  updateStatusForTurn();
+  if (turn === 'ai') setTimeout(aiTurn, 900);
+}
+function pickSuit(suit) {
+  document.getElementById('suit-modal').classList.add('hidden');
+  currentSuit = suit;
+  waitingSuit = false;
+  advanceTurn();
+  render();
+  updateStatusForTurn();
+  if (turn === 'ai') setTimeout(aiTurn, 900);
+}
+function drawCard() {
+  if (turn !== 'player' || gameOver || waitingSuit) return;
+  if (pendingDraw > 0) {
+    var n = pendingDraw;
+    for (var i = 0; i < n; i++) drawFromDeck(playerHand);
+    pendingDraw = 0;
+    mustPlay7 = false;
+    turn = 'ai';
+    render();
+    setStatus('You picked up ' + n + ' cards');
+    setTimeout(aiTurn, 900);
+    return;
+  }
+  var card = drawFromDeck(playerHand);
+  if (!card) { setStatus('Deck is empty'); return; }
+  render();
+  if (canPlay(card)) {
+    setStatus('You drew ' + card.rank + card.suit + ' — you can play it!');
+  } else {
+    turn = 'ai';
+    setStatus('You drew a card');
+    setTimeout(aiTurn, 900);
+  }
+}
+function aiTurn() {
+  if (turn !== 'ai' || gameOver) return;
+  if (pendingDraw > 0) {
+    var twoIdx = -1;
+    for (var i = 0; i < aiHand.length; i++) {
+      if (aiHand[i].rank === '2') { twoIdx = i; break; }
+    }
+    if (twoIdx !== -1) { aiPlayCard(twoIdx); return; }
+    var n = pendingDraw;
+    for (var j = 0; j < n; j++) drawFromDeck(aiHand);
+    pendingDraw = 0; mustPlay7 = false; turn = 'player';
+    render();
+    setStatus('Gerald picked up ' + n + ' cards');
+    updateStatusForTurn();
+    return;
+  }
+  var playIdx = -1, jokerIdx = -1;
+  for (var k = 0; k < aiHand.length; k++) {
+    var c = aiHand[k];
+    if (c.rank === 'JOKER') { if (jokerIdx === -1) jokerIdx = k; continue; }
+    if (canPlay(c)) { playIdx = k; break; }
+  }
+  if (playIdx === -1) playIdx = jokerIdx;
+  if (playIdx !== -1) { aiPlayCard(playIdx); return; }
+  var card = drawFromDeck(aiHand);
+  render();
+  if (card && canPlay(card)) {
+    setTimeout(function() {
+      var idx = aiHand.indexOf(card);
+      if (idx !== -1) aiPlayCard(idx);
+    }, 700);
+  } else {
+    turn = 'player';
+    setStatus('Gerald drew a card — your turn');
+    updateStatusForTurn();
+  }
+}
+function aiPlayCard(idx) {
+  var card = aiHand[idx];
+  if (!card) return;
+  aiHand.splice(idx, 1);
+  pile.push(card);
+  if (pendingDraw > 0) pendingDraw = 0;
+  applyEffects(card, 'ai');
+  if (aiHand.length === 0) {
+    gameOver = true;
+    render();
+    setStatus('Gerald Twins wins!');
+    setTimeout(function() { endGame(false); }, 400);
+    return;
+  }
+  advanceTurn();
+  render();
+  if (turn === 'player' && pendingDraw > 0) {
+    setStatus('⚠ Gerald played 2 — play a 2 or pick up ' + pendingDraw, true);
+  } else if (turn === 'player' && mustPlay7) {
+    setStatus('⚠ Gerald played 7 — play a 7 or draw', true);
+  } else {
+    updateStatusForTurn();
+  }
+  if (turn === 'ai' && !gameOver) setTimeout(aiTurn, 900);
+}
+function render() {
+  var i, el;
+  document.getElementById('ai-count').textContent = aiHand.length;
+  document.getElementById('you-count').textContent = playerHand.length;
+  var aiDiv = document.getElementById('ai-hand');
+  aiDiv.innerHTML = '';
+  for (i = 0; i < aiHand.length; i++) {
+    el = document.createElement('div');
+    el.className = 'card';
+    el.textContent = 'GT';
+    aiDiv.appendChild(el);
+  }
+  var pileDiv = document.getElementById('pile');
+  var top = pile[pile.length - 1];
+  if (top) {
+    if (top.rank === 'JOKER') {
+      pileDiv.className = 'pile joker';
+      pileDiv.innerHTML = '<div class="r">JOKER</div><div class="s">🃏</div>';
+    } else {
+      var isRed = top.suit === '♥' || top.suit === '♦';
+      pileDiv.className = 'pile ' + (isRed ? 'red' : 'black');
+      pileDiv.innerHTML = '<div class="r">' + top.rank + '</div><div class="s">' +
+        top.suit + '</div><div class="r-inv">' + top.rank + '</div>';
+    }
+  }
+  var mp = document.getElementById('mini-pile');
+  if (top) {
+    if (top.rank === 'JOKER') {
+      mp.className = 'mini-pile joker';
+      mp.innerHTML = '<div class="r">J</div><div class="s">🃏</div>';
+    } else {
+      var isRed2 = top.suit === '♥' || top.suit === '♦';
+      mp.className = 'mini-pile ' + (isRed2 ? 'red' : 'black');
+      mp.innerHTML = '<div class="r">' + top.rank + '</div><div class="s">' + top.suit + '</div>';
+    }
+  }
+  var phDiv = document.getElementById('player-hand');
+  phDiv.innerHTML = '';
+  for (i = 0; i < playerHand.length; i++) {
+    (function(idx) {
+      var card = playerHand[idx];
+      var el2 = document.createElement('div');
+      var playable = (turn === 'player' && !waitingSuit && !gameOver && canPlay(card));
+      if (card.rank === 'JOKER') {
+        el2.className = 'card joker';
+        el2.innerHTML = '<div class="r">JOKER</div><div class="s">🃏</div>';
+      } else {
+        var isRed = card.suit === '♥' || card.suit === '♦';
+        el2.className = 'card ' + (isRed ? 'red' : 'black');
+        el2.innerHTML = '<div class="r">' + card.rank + '</div>' +
+          '<div class="s-small">' + card.suit + '</div>' +
+          '<div class="s">' + card.suit + '</div>' +
+          '<div class="s-small-inv">' + card.suit + '</div>' +
+          '<div class="r-inv">' + card.rank + '</div>';
+      }
+      el2.classList.add(playable ? 'playable' : 'unplayable');
+      el2.onclick = function() { onCardClick(idx); };
+      phDiv.appendChild(el2);
+    })(i);
+  }
+  applyCardBack();
+  var acc = loadAccount();
+  document.getElementById('coin-num').textContent = acc.score;
+}
+function setStatus(msg, highlight) {
+  var el = document.getElementById('status');
+  el.textContent = msg;
+  el.className = 'status' + (highlight ? ' hi' : '');
+}
+function updateStatusForTurn() {
+  if (gameOver) return;
+  if (turn === 'player') {
+    if (pendingDraw > 0) setStatus('⚠ Play a 2 or pick up ' + pendingDraw + ' cards', true);
+    else if (mustPlay7) setStatus('⚠ Play a 7 or draw a card', true);
+    else setStatus('Your turn — play a card or draw');
+  } else {
+    setStatus('Gerald is thinking…');
+  }
+}
+function endGame(playerWon) {
+  var a = loadAccount();
+  a.games++;
+  if (playerWon) {
+    a.wins++; a.score += 10;
+    updateLeaderboard(a.name, a.avatar, a.score);
+  } else {
+    a.losses++;
+  }
+  saveAccountData(a);
+  document.getElementById('end-title').textContent = playerWon ? '🎉 You Win!' : '😢 Gerald Wins';
+  document.getElementById('end-msg').textContent = playerWon
+    ? 'You played all your cards first! +10 points.'
+    : 'Gerald played all its cards first!';
+  document.getElementById('end-modal').classList.remove('hidden');
+}
+updateHomeUser();
+setTimeout(function() { applyCardBack(); }, 100);
+
+/* SAFE SERVICE WORKER REGISTRATION */
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  window.addEventListener('load', function() {
+    navigator.serviceWorker.register('sw.js').catch(function(err) {
+      console.log('SW skipped:', err.message);
+    });
+  });
+}
+
+console.log('MATATU ready — Powered by Gerald');
+</script>
+</body>
+</html>
